@@ -1,0 +1,38 @@
+# Busybox
+
+mkdir initramfs && cd initramfs
+wget https://busybox.net/downloads/binaries/1.30.0-i686/busybox
+chmod +x busybox
+
+# Create standard Linux root directory structure
+mkdir -p bin dev proc sys sbin usr/bin usr/sbin
+
+# Move busybox into the bin directory
+mv busybox bin/busybox
+
+# Setup busybox symlinks for standard utilities
+cd bin
+for applet in $(./busybox --list); do ln -s busybox $applet; done
+cd ..
+
+karacademy$ cat init
+#!/bin/sh
+# Mount essential virtual filesystems
+mount -t proc none /proc
+mount -t sysfs none /sys
+mount -t devtmpfs none /dev
+
+echo "==============================================="
+echo "Welcome to custom QEMU Linux Kernel            "
+echo "==============================================="
+
+# Launch a simple interactive shell
+exec /bin/sh
+
+# Make the init script executable
+chmod +x init
+
+find . -print0 | cpio --null -ov --format=newc | gzip -9 > ../initramfs.cpio.gz
+cd ..
+
+qemu-system-x86_64 -enable-kvm -cpu host -m 2G -kernel linux/arch/x86/boot/bzImage -initrd initramfs.cpio.gz -append "console=ttyS0" -nographic
