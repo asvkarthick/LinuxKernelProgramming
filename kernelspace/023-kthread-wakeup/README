@@ -1,0 +1,11 @@
+# Check current counters
+cat /proc/kthread_wakeup_trigger
+
+# Wake up the kthread to process Job #2
+echo "run" > /proc/kthread_wakeup_trigger
+
+# Queue two jobs rapidly to observe wake_up_process() return values (1 vs 0)
+echo "run" > /proc/kthread_wakeup_trigger && echo "run" > /proc/kthread_wakeup_trigger
+
+# View detailed scheduler wakeup logs
+dmesg
